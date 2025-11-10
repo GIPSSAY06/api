@@ -1,0 +1,80 @@
+<!-- templates/index.html -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Notebooks Viewer — Estático</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Apis</h1>
+        
+      </div>
+
+      <div class="selector">
+        <label class="label">Selecciona alguna Api</label>
+        <div class="files">
+          {% if notebooks %}
+            {% for nb in notebooks %}
+              <button class="file-btn" data-file="{{ nb }}">{{ nb }}</button>
+            {% endfor %}
+          {% else %}
+            <div class="empty">errorx</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="reloadBtn" class="primary">Recargar lista</button>
+        
+      </div>
+    </aside>
+
+    <main class="viewer">
+      <div class="viewer-header">
+        <h2 id="title">→</h2>
+      </div>
+
+      <div class="frame-wrap">
+        <iframe id="preview" src="" frameborder="0" sandbox=""></iframe>
+      </div>
+    </main>
+  </div>
+
+<script>
+async function refreshList() {
+  const res = await fetch('/api/list');
+  const files = await res.json();
+  const filesBox = document.querySelector('.files');
+  filesBox.innerHTML = '';
+  if (files.length === 0) {
+    filesBox.innerHTML = '<div class="empty">error</div>';
+    return;
+  }
+  files.forEach(f => {
+    const btn = document.createElement('button');
+    btn.className = 'file-btn';
+    btn.dataset.file = f;
+    btn.textContent = f;
+    btn.addEventListener('click', () => openFile(f));
+    filesBox.appendChild(btn);
+  });
+}
+
+function openFile(fname) {
+  document.getElementById('title').textContent = fname;
+  const iframe = document.getElementById('preview');
+  iframe.src = '/view/' + encodeURIComponent(fname);
+  // highlight selected
+  document.querySelectorAll('.file-btn').forEach(b => b.classList.toggle('active', b.dataset.file===fname));
+}
+
+document.querySelectorAll('.file-btn').forEach(b => b.addEventListener('click', () => openFile(b.dataset.file)));
+document.getElementById('reloadBtn').addEventListener('click', () => refreshList());
+</script>
+</body>
+</html>
